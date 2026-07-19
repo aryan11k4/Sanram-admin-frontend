@@ -1,38 +1,30 @@
+import { api, ApiError } from '../../core/api.js';
 import { icon } from '../shared/icons.js';
-import { timeAgo } from '../shared/utils.js';
+import { timeAgo, escapeHtml } from '../shared/utils.js';
+import { createLoadingState } from '../shared/spinner.js';
+import { createEmptyState } from '../shared/emptystate.js';
+import { showToast } from '../shared/toast.js';
 import { getCurrentUser } from '../../core/auth.js';
 
-/* ---- Mock data ----------------------------------------------------------
-   The dashboard aggregates counts from several backend modules (users,
-   hotels, tours, insurance). No aggregate endpoint exists yet, so these
-   are placeholders — swap for real calls once a /admin/stats endpoint
-   (or per-module list totals) is available.
----------------------------------------------------------------------- */
-const STATS = [
-  { label: 'Total Users', value: '8,412', delta: '+4.2%', dir: 'up', icon: 'users' },
-  { label: 'Total Hotels', value: '316', delta: '+1.8%', dir: 'up', icon: 'hotels' },
-  { label: 'Total Tours', value: '92', delta: '\u20130.6%', dir: 'down', icon: 'tours' },
-  { label: 'Total Insurance Plans', value: '27', delta: '+3', dir: 'up', icon: 'insurance' },
+const STAT_META = [
+  { key: 'users', label: 'Total Users', icon: 'users' },
+  { key: 'hotels', label: 'Total Hotels', icon: 'hotels' },
+  { key: 'tours', label: 'Total Tours', icon: 'tours' },
+  { key: 'insurancePlans', label: 'Total Insurance Plans', icon: 'insurance' },
 ];
 
-const ACTIVITY = [
-  { icon: 'hotels', text: 'Vendor "Coral Bay Resorts" added a new room type', time: mins(8) },
-  { icon: 'users', text: 'Admin updated role for user #4821 to Vendor', time: mins(41) },
-  { icon: 'insurance', text: 'Insurance plan "Global Travel Basic" was published', time: hrs(2) },
-  { icon: 'hotels', text: 'Hotel "Marina Heights" was deactivated', time: hrs(5) },
-  { icon: 'tours', text: 'Tour package "Kerala Backwaters" pricing updated', time: hrs(9) },
-];
+function formatGrowth(pct) {
+  if (pct === undefined || pct === null) return { text: '\u2014', dir: '' };
+  const dir = pct > 0 ? 'up' : pct < 0 ? 'down' : '';
+  const sign = pct > 0 ? '+' : '';
+  return { text: `${sign}${pct}% vs last month`, dir };
+}
 
-const REGISTRATIONS = [
-  { name: 'Ananya Sharma', email: 'ananya.sharma@example.com', time: mins(22) },
-  { name: 'Rahul Verma', email: 'rahul.verma@example.com', time: mins(53) },
-  { name: 'Priya Nair', email: 'priya.nair@example.com', time: hrs(3) },
-  { name: 'Karan Mehta', email: 'karan.mehta@example.com', time: hrs(6) },
-  { name: 'Fatima Sheikh', email: 'fatima.sheikh@example.com', time: hrs(11) },
-];
-
-function mins(n) { return new Date(Date.now() - n * 60000).toISOString(); }
-function hrs(n) { return new Date(Date.now() - n * 3600000).toISOString(); }
+function activityLabel(entry) {
+  if (entry.message) return escapeHtml(entry.message);
+  const parts = [entry.actorType, entry.action, entry.entityType, entry.entityId != null ? `#${entry.entityId}` : ''].filter(Boolean);
+  return escapeHtml(parts.join(' \u00b7 '));
+}
 
 export function renderDashboard(container) {
   const user = getCurrentUser();
@@ -53,7 +45,7 @@ export function renderDashboard(container) {
           <div class="card__title">Recent Activity</div>
         </div>
         <div class="card__body">
-          <div class="activity-list" id="activity-list"></div>
+          <div id="activity-region"></div>
         </div>
       </div>
 
@@ -62,49 +54,107 @@ export function renderDashboard(container) {
           <div class="card__title">Recent Registrations</div>
         </div>
         <div class="card__body">
-          <div class="activity-list" id="registrations-list"></div>
+          <div id="registrations-region"></div>
         </div>
       </div>
     </div>
   `;
 
   const statGrid = container.querySelector('#stat-grid');
-  STATS.forEach(s => {
-    const card = document.createElement('div');
-    card.className = 'card stat-card';
-    card.innerHTML = `
-      <div class="stat-card__label"><span>${s.label}</span>${icon(s.icon)}</div>
-      <div class="stat-card__value">${s.value}</div>
-      <div class="stat-card__delta ${s.dir}">${s.delta} vs last month</div>
-    `;
-    statGrid.appendChild(card);
-  });
+  const activityRegion = container.querySelector('#activity-region');
+  const registrationsRegion = container.querySelector('#registrations-region');
 
-  const activityList = container.querySelector('#activity-list');
-  ACTIVITY.forEach(a => {
-    const item = document.createElement('div');
-    item.className = 'activity-item';
-    item.innerHTML = `
-      <div class="activity-item__dot">${icon(a.icon)}</div>
-      <div>
-        <div class="activity-item__text">${a.text}</div>
-        <div class="activity-item__time">${timeAgo(a.time)}</div>
-      </div>
-    `;
-    activityList.appendChild(item);
-  });
+  statGrid.appendChild(createLoadingState());
+  activityRegion.appendChild(createLoadingState());
+  registrationsRegion.appendChild(createLoadingState());
 
-  const regList = container.querySelector('#registrations-list');
-  REGISTRATIONS.forEach(r => {
-    const item = document.createElement('div');
-    item.className = 'activity-item';
-    item.innerHTML = `
-      <div class="activity-item__dot">${icon('profile')}</div>
-      <div>
-        <div class="activity-item__text"><strong>${r.name}</strong> registered &mdash; ${r.email}</div>
-        <div class="activity-item__time">${timeAgo(r.time)}</div>
-      </div>
-    `;
-    regList.appendChild(item);
-  });
+  loadStats();
+  loadActivity();
+  loadRegistrations();
+
+  async function loadStats() {
+    try {
+      const res = await api.get('/admin/dashboard/stats');
+      const stats = res.data;
+      statGrid.innerHTML = '';
+      STAT_META.forEach(meta => {
+        const stat = stats[meta.key] || {};
+        const growth = formatGrowth(stat.growthPercent);
+        const card = document.createElement('div');
+        card.className = 'card stat-card';
+        card.innerHTML = `
+          <div class="stat-card__label"><span>${meta.label}</span>${icon(meta.icon)}</div>
+          <div class="stat-card__value">${stat.total ?? '\u2014'}</div>
+          <div class="stat-card__delta ${growth.dir}">${growth.text}</div>
+        `;
+        statGrid.appendChild(card);
+      });
+    } catch (err) {
+      statGrid.innerHTML = '';
+      showToast(err instanceof ApiError ? err.message : 'Failed to load dashboard stats', 'error');
+      statGrid.appendChild(createEmptyState({ icon: 'dashboard', title: 'Stats unavailable', desc: 'Could not load stat cards right now.' }));
+    }
+  }
+
+  async function loadActivity() {
+    try {
+      const res = await api.get('/admin/dashboard/activity', { limit: 20 });
+      const items = res.data || [];
+      activityRegion.innerHTML = '';
+      if (!items.length) {
+        activityRegion.appendChild(createEmptyState({ icon: 'inbox', title: 'No recent activity', desc: 'Admin-relevant actions will show up here.' }));
+        return;
+      }
+      const list = document.createElement('div');
+      list.className = 'activity-list';
+      items.forEach(a => {
+        const row = document.createElement('div');
+        row.className = 'activity-item';
+        row.innerHTML = `
+          <div class="activity-item__dot">${icon('info')}</div>
+          <div>
+            <div class="activity-item__text">${activityLabel(a)}</div>
+            <div class="activity-item__time">${timeAgo(a.createdAt)}</div>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+      activityRegion.appendChild(list);
+    } catch (err) {
+      activityRegion.innerHTML = '';
+      showToast(err instanceof ApiError ? err.message : 'Failed to load activity feed', 'error');
+      activityRegion.appendChild(createEmptyState({ icon: 'inbox', title: 'Activity unavailable', desc: 'Could not load the activity feed right now.' }));
+    }
+  }
+
+  async function loadRegistrations() {
+    try {
+      const res = await api.get('/admin/dashboard/registrations', { limit: 10 });
+      const items = res.data || [];
+      registrationsRegion.innerHTML = '';
+      if (!items.length) {
+        registrationsRegion.appendChild(createEmptyState({ icon: 'users', title: 'No recent sign-ups', desc: 'New registrations will show up here.' }));
+        return;
+      }
+      const list = document.createElement('div');
+      list.className = 'activity-list';
+      items.forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'activity-item';
+        row.innerHTML = `
+          <div class="activity-item__dot">${icon('profile')}</div>
+          <div>
+            <div class="activity-item__text"><strong>${escapeHtml(r.fullName)}</strong> registered &mdash; ${escapeHtml(r.email)}</div>
+            <div class="activity-item__time">${timeAgo(r.createdAt)}</div>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+      registrationsRegion.appendChild(list);
+    } catch (err) {
+      registrationsRegion.innerHTML = '';
+      showToast(err instanceof ApiError ? err.message : 'Failed to load registrations', 'error');
+      registrationsRegion.appendChild(createEmptyState({ icon: 'users', title: 'Registrations unavailable', desc: 'Could not load recent sign-ups right now.' }));
+    }
+  }
 }

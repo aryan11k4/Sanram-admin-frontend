@@ -50,6 +50,11 @@ export function formatCurrency(value, currency = 'USD') {
   }
 }
 
+/** "active" -> "Active" — for displaying lowercase backend enum values. */
+export function capitalize(str = '') {
+  return str ? str.charAt(0).toUpperCase() + str.slice(1) : str;
+}
+
 /** Escape a string for safe interpolation into innerHTML. */
 export function escapeHtml(str = '') {
   return String(str)

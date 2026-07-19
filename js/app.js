@@ -17,6 +17,7 @@ import { renderUsers } from './modules/users/users.js';
 import { renderHotels } from './modules/hotels/hotels.js';
 import { renderEsim } from './modules/esim/esim.js';
 import { renderTours } from './modules/tours/tours.js';
+import { renderOrders } from './modules/orders/orders.js';
 import { renderInsurance } from './modules/insurance/insurance.js';
 import { renderProfile } from './modules/profile/profile.js';
 import { renderNotFound } from './modules/shared/notfound.js';
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { path: '/hotels', label: 'Hotels', icon: 'hotels' },
   { path: '/esim', label: 'eSIM', icon: 'esim' },
   { path: '/tours', label: 'Tours', icon: 'tours' },
+  { path: '/orders', label: 'Orders', icon: 'orders' },
   { path: '/insurance', label: 'Insurance', icon: 'insurance' },
   { path: '/profile', label: 'Profile', icon: 'profile' },
 ];
@@ -141,6 +143,7 @@ registerRoute({ path: '/users', title: 'Users', render: renderUsers });
 registerRoute({ path: '/hotels', title: 'Hotels', render: renderHotels });
 registerRoute({ path: '/esim', title: 'eSIM Plans', render: renderEsim });
 registerRoute({ path: '/tours', title: 'Tours', render: renderTours });
+registerRoute({ path: '/orders', title: 'Orders', render: renderOrders });
 registerRoute({ path: '/insurance', title: 'Insurance', render: renderInsurance });
 registerRoute({ path: '/profile', title: 'Profile', render: renderProfile });
 registerNotFound(renderNotFound);
