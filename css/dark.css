@@ -1,0 +1,39 @@
+/* ==========================================================================
+   Dark-mode structural tweaks
+   Color values themselves live in variables.css as CSS custom properties;
+   this file only holds the handful of rules that need different treatment
+   (not just a different color) when [data-theme="dark"] is active.
+   ========================================================================== */
+
+/* Images/illustrations read as slightly muted on true-black backgrounds */
+[data-theme="dark"] .hotel-cover img,
+[data-theme="dark"] .coming-soon__illustration svg {
+  opacity: 0.92;
+}
+
+/* Flatten elevation: dark cards already separate from bg via border,
+   heavy shadows look muddy on near-black surfaces */
+[data-theme="dark"] .card,
+[data-theme="dark"] .stat-card {
+  box-shadow: none;
+}
+
+[data-theme="dark"] .modal,
+[data-theme="dark"] .slideover,
+[data-theme="dark"] .dropdown__menu,
+[data-theme="dark"] .toast {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+/* Scrollbar */
+[data-theme="dark"] ::-webkit-scrollbar { width: 10px; height: 10px; }
+[data-theme="dark"] ::-webkit-scrollbar-track { background: transparent; }
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-bg);
+}
+
+/* Theme toggle icon swap is handled in JS (theme.js), this only
+   ensures the sun/moon glyph contrasts correctly */
+[data-theme="dark"] .theme-toggle svg { color: var(--color-text-secondary); }

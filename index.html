@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Travel Platform &mdash; Admin</title>
+  <meta name="description" content="Admin dashboard for the Travel Platform." />
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+
+  <!-- Design tokens first, then base layout, dark-mode structural tweaks, then components -->
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dark.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body>
+  <!--
+    Everything below this point is rendered by js/app.js. The app decides,
+    based on session state, whether #root shows the bare login page or the
+    full sidebar + navbar + content shell.
+
+    To connect this dashboard to your Spring Boot backend, set the API base
+    URL before app.js loads, e.g.:
+      <script>window.__ADMIN_API_BASE_URL__ = 'https://api.yourdomain.com/api';</script>
+    Defaults to http://localhost:8080/api (see js/core/api.js).
+  -->
+  <div id="root"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
