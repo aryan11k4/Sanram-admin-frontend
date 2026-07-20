@@ -7,6 +7,7 @@
 import { initTheme, getTheme, toggleTheme } from './core/theme.js';
 import { bootstrapSession, getCurrentUser, logout } from './core/auth.js';
 import { registerRoute, registerNotFound, registerLogin, createRouter } from './core/router.js';
+import { waitForBackend } from './core/health.js';
 import { icon } from './modules/shared/icons.js';
 import { initials } from './modules/shared/utils.js';
 import { showToast } from './modules/shared/toast.js';
@@ -36,6 +37,7 @@ const NAV_ITEMS = [
 const root = document.getElementById('root');
 let shellEl = null;
 let contentEl = null;
+let router;
 
 /* ---- Shell (sidebar + navbar), mounted once per authenticated session ---- */
 function mountShell() {
@@ -136,29 +138,50 @@ function mountLogin() {
   return root;
 }
 
-/* ---- Route registration ---- */
-registerLogin(renderLogin);
-registerRoute({ path: '/dashboard', title: 'Dashboard', render: renderDashboard });
-registerRoute({ path: '/users', title: 'Users', render: renderUsers });
-registerRoute({ path: '/hotels', title: 'Hotels', render: renderHotels });
-registerRoute({ path: '/esim', title: 'eSIM Plans', render: renderEsim });
-registerRoute({ path: '/tours', title: 'Tours', render: renderTours });
-registerRoute({ path: '/orders', title: 'Orders', render: renderOrders });
-registerRoute({ path: '/insurance', title: 'Insurance', render: renderInsurance });
-registerRoute({ path: '/profile', title: 'Profile', render: renderProfile });
-registerNotFound(renderNotFound);
-
 /* ---- Boot ---- */
-initTheme();
+initTheme(); // instant, no network — run first so the loading screen matches the user's theme
 
-const router = createRouter({
-  mountLogin,
-  mountShell,
-  onRouteChange: ({ path, title }) => {
-    const titleEl = root.querySelector('#navbar-title');
-    if (titleEl) titleEl.textContent = title;
-    setActiveNav(path);
-  },
-});
+const loaderEl = document.getElementById('loader');
+const loaderSubtitleEl = document.getElementById('loader-subtitle');
 
-bootstrapSession().finally(() => router.refresh());
+function updateLoaderStatus({ elapsed }) {
+  if (!loaderSubtitleEl) return;
+  if (elapsed < 15) {
+    loaderSubtitleEl.textContent = 'Waking the backend server\u2026 this can take a moment on the first request.';
+  } else if (elapsed < 45) {
+    loaderSubtitleEl.textContent = 'Still starting up \u2014 free-tier servers can take up to a minute to wake from sleep.';
+  } else {
+    loaderSubtitleEl.textContent = `Still waiting (${elapsed}s)\u2026 hang tight, this can occasionally take a couple of minutes.`;
+  }
+}
+
+waitForBackend({ onStatus: updateLoaderStatus }).then(startApp);
+
+function startApp() {
+  loaderEl?.classList.add('is-hidden');
+  root.classList.remove('is-hidden');
+
+  /* ---- Route registration ---- */
+  registerLogin(renderLogin);
+  registerRoute({ path: '/dashboard', title: 'Dashboard', render: renderDashboard });
+  registerRoute({ path: '/users', title: 'Users', render: renderUsers });
+  registerRoute({ path: '/hotels', title: 'Hotels', render: renderHotels });
+  registerRoute({ path: '/esim', title: 'eSIM Plans', render: renderEsim });
+  registerRoute({ path: '/tours', title: 'Tours', render: renderTours });
+  registerRoute({ path: '/orders', title: 'Orders', render: renderOrders });
+  registerRoute({ path: '/insurance', title: 'Insurance', render: renderInsurance });
+  registerRoute({ path: '/profile', title: 'Profile', render: renderProfile });
+  registerNotFound(renderNotFound);
+
+  router = createRouter({
+    mountLogin,
+    mountShell,
+    onRouteChange: ({ path, title }) => {
+      const titleEl = root.querySelector('#navbar-title');
+      if (titleEl) titleEl.textContent = title;
+      setActiveNav(path);
+    },
+  });
+
+  bootstrapSession().finally(() => router.refresh());
+}

@@ -793,3 +793,45 @@ table.data-table {
   justify-content: center;
   flex-shrink: 0;
 }
+
+/* ---- Boot loading screen ---- */
+.is-hidden {
+  display: none !important;
+}
+
+.boot-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  background: var(--color-bg);
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.boot-loader__spinner {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-text);
+  animation: spin 0.8s linear infinite;
+}
+
+.boot-loader__title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.boot-loader__subtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  max-width: 320px;
+  line-height: 1.5;
+  transition: opacity var(--duration-base) var(--ease-standard);
+}

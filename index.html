@@ -23,8 +23,21 @@
     URL before app.js loads, e.g.:
       <script>window.__ADMIN_API_BASE_URL__ = 'https://api.yourdomain.com/api';</script>
     Defaults to http://localhost:8080/api (see js/core/api.js).
+
+    On load, js/core/health.js polls a health-check endpoint (defaults to
+    {API origin}/actuator/health — override with window.__ADMIN_HEALTH_CHECK_URL__
+    if that's not exposed) and keeps #loader visible until the backend
+    responds. This covers Render free-tier cold starts, which can take
+    30-60+ seconds. #root stays hidden (see css/components.css, .is-hidden)
+    until then.
   -->
-  <div id="root"></div>
+  <div id="loader" class="boot-loader">
+    <div class="boot-loader__spinner"></div>
+    <div class="boot-loader__title">Starting up</div>
+    <div class="boot-loader__subtitle" id="loader-subtitle">Waking the backend server&hellip; this can take a moment on the first request.</div>
+  </div>
+
+  <div id="root" class="is-hidden"></div>
 
   <script type="module" src="js/app.js"></script>
 </body>
