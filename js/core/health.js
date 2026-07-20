@@ -6,21 +6,22 @@
  * Health check URL resolution, in order:
  *   1. window.__ADMIN_HEALTH_CHECK_URL__ if explicitly set — use this to
  *      point at Spring Boot Actuator (e.g. 'https://your-api.onrender.com/actuator/health')
- *      once you've confirmed it's publicly exposed and CORS-enabled, or at
- *      a dedicated /api/ping if you add one.
+ *      once you've confirmed it's publicly exposed, CORS-enabled, and
+ *      actually returns 200 (not 503 from a broken health indicator), or
+ *      at a dedicated /api/ping if you add one.
  *   2. {API_BASE_URL}/hotels?size=1 — defaults to a real, already-public
- *      endpoint from your documented API surface. This deliberately avoids
- *      guessing at /actuator/health: Actuator often sits outside your app's
- *      normal CORS/security config, so it can silently fail (network/CORS
- *      error) even when the server is fully up, making the loader look
- *      stuck forever with no visible reason.
+ *      endpoint from your documented API surface, reusing the exact same
+ *      API_BASE_URL as every other module (imported from api.js, not
+ *      re-derived here) so there's a single source of truth for "where's
+ *      the backend" — no separate fallback to keep in sync.
  */
+import { API_BASE_URL } from './api.js';
+
 const POLL_INTERVAL_MS = 3000;
 
 function resolveHealthCheckUrl() {
   if (window.__ADMIN_HEALTH_CHECK_URL__) return window.__ADMIN_HEALTH_CHECK_URL__;
-  const apiBase = window.__ADMIN_API_BASE_URL__ || 'http://localhost:8080/api';
-  return `${apiBase.replace(/\/$/, '')}/hotels?size=1`;
+  return `${API_BASE_URL.replace(/\/$/, '')}/hotels?size=1`;
 }
 
 /**
