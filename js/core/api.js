@@ -8,8 +8,8 @@
  * Change API_BASE_URL to point at your Spring Boot backend.
  */
 
-// export const API_BASE_URL = window.__ADMIN_API_BASE_URL__ || 'https://sanram-backend.onrender.com/api';
-export const API_BASE_URL = window.__ADMIN_API_BASE_URL__ || 'http://localhost:8080/api';
+export const API_BASE_URL = window.__ADMIN_API_BASE_URL__ || 'https://sanram-backend.onrender.com/api';
+// export const API_BASE_URL = window.__ADMIN_API_BASE_URL__ || 'http://localhost:8080/api';
 
 const ACCESS_TOKEN_KEY = 'admin_access_token';
 const REFRESH_TOKEN_KEY = 'admin_refresh_token';
